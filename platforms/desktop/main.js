@@ -33,7 +33,26 @@ function cmpVer(a, b) {
   return 0;
 }
 
-/* 更新检查：GitHub Releases 最新正式版；桌面资产优先 *win*.zip/.exe/.msi */
+/* 当前平台在发布资产名中的标记：_win / _linux / _mac-arm64 / _mac-x64 */
+function platformTag() {
+  if (process.platform === 'win32') return '_win';
+  if (process.platform === 'darwin') return process.arch === 'arm64' ? '_mac-arm64' : '_mac-x64';
+  return '_linux';
+}
+
+function pickAsset(assets) {
+  const tag = platformTag();
+  const desktopExt = /\.(zip|tar\.gz|exe|msi)$/;
+  const list = Array.isArray(assets) ? assets : [];
+  for (const a of list) {
+    const n = String((a && a.name) || '').toLowerCase();
+    if (n.endsWith('.apk')) continue;
+    if (desktopExt.test(n) && n.includes(tag)) return a;
+  }
+  return null;
+}
+
+/* 更新检查：GitHub Releases 最新正式版；按当前平台挑桌面资产（_win.zip / _linux.tar.gz / _mac-arm64.zip） */
 async function checkUpdate(api) {
   const fail = msg => JSON.stringify({ ok: false, error: msg });
   try {
@@ -49,19 +68,10 @@ async function checkUpdate(api) {
     const rel = JSON.parse(text);
     if (rel.draft || rel.prerelease) return sendToPage('__updateChecked', fail('最新版本为预发布，已跳过'));
     const ver = String(rel.tag_name || '').replace(/^[vV]/, '');
-    let dl = '', name = '', size = 0;
-    if (Array.isArray(rel.assets)) {
-      for (const a of rel.assets) {
-        const n = String((a && a.name) || '').toLowerCase();
-        if (n.endsWith('.apk')) continue;
-        if ((n.endsWith('.zip') || n.endsWith('.exe') || n.endsWith('.msi')) && n.includes('win')) {
-          dl = String(a.browser_download_url || '');
-          name = String(a.name || '');
-          size = Number(a.size) || 0;
-          break;
-        }
-      }
-    }
+    const picked = pickAsset(rel.assets);
+    const dl = picked ? String(picked.browser_download_url || '') : '';
+    const name = picked ? String(picked.name || '') : '';
+    const size = picked ? (Number(picked.size) || 0) : 0;
     const newer = ver.length > 0 && cmpVer(ver, app.getVersion()) > 0;
     const out = {
       ok: true,
@@ -149,9 +159,13 @@ function createWindow() {
     return { action: 'deny' };
   });
 
-  // 桌面快捷键：Alt + ← 触发页面返回
+  // 桌面快捷键：Windows/Linux 用 Alt + ←；macOS 用 Cmd + [ 或 Cmd + ← 触发页面返回
   win.webContents.on('before-input-event', (ev, input) => {
-    if (input.type === 'keyDown' && input.alt && input.key === 'ArrowLeft') {
+    if (input.type !== 'keyDown') return;
+    const back = process.platform === 'darwin'
+      ? (input.meta && (input.key === '[' || input.key === 'ArrowLeft'))
+      : (input.alt && input.key === 'ArrowLeft');
+    if (back) {
       win.webContents.executeJavaScript('window.handleBack ? handleBack() : false').catch(() => {});
       ev.preventDefault();
     }
@@ -159,6 +173,16 @@ function createWindow() {
 
   win.loadFile(path.join(__dirname, 'www', 'index.html'));
   win.on('closed', () => { win = null; });
+}
+
+/* 菜单：Windows/Linux 隐藏菜单栏；macOS 仅保留应用菜单与编辑菜单（否则 Cmd+C/V/A 等系统快捷键不可用） */
+function buildMenu() {
+  if (process.platform !== 'darwin') { Menu.setApplicationMenu(null); return; }
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: APP_NAME, submenu: [{ role: 'about', label: '关于' + APP_NAME }, { type: 'separator' }, { role: 'hide', label: '隐藏' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit', label: '退出' + APP_NAME }] },
+    { label: '编辑', submenu: [{ role: 'undo', label: '撤销' }, { role: 'redo', label: '重做' }, { type: 'separator' }, { role: 'cut', label: '剪切' }, { role: 'copy', label: '复制' }, { role: 'paste', label: '粘贴' }, { role: 'selectAll', label: '全选' }] },
+    { label: '窗口', submenu: [{ role: 'minimize', label: '最小化' }, { role: 'zoom', label: '缩放' }, { role: 'front' }] }
+  ]));
 }
 
 function registerIpc() {
@@ -185,7 +209,7 @@ if (!app.requestSingleInstanceLock()) {
     if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
   });
   app.whenReady().then(() => {
-    Menu.setApplicationMenu(null);
+    buildMenu();
     registerIpc();
     createWindow();
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

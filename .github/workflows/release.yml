@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-apk
+  group: release-publish
   cancel-in-progress: false
 
 jobs:

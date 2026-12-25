@@ -2,7 +2,12 @@
  * 用法：先启动桌面版并带调试端口（ShuaTiTong.exe --remote-debugging-port=9335），再运行：
  *   node tests/desktop_smoke.mjs [端口]
  * 断言：同一套 app/ 前端在桌面壳内正常渲染、桥可用、本地存储在 file:// 下可写、无 JS 异常。 */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.argv[2] || process.env.DESKTOP_CDP_PORT || 9335);
+const VER = fs.readFileSync(path.join(ROOT, 'release', 'VERSION'), 'utf8').trim();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function connect() {
@@ -40,7 +45,7 @@ assert((await ev('document.getElementById("ab-title").textContent')) === '刷题
 assert((await ev('document.querySelectorAll(".bank-card").length')) === 3, '首页 3 个内置题库卡片正常渲染');
 assert((await ev('document.documentElement.scrollWidth')) <= 520, '窄屏布局无横向溢出');
 assert((await ev('typeof AndroidBridge')) === 'object', 'preload 注入 AndroidBridge');
-assert((await ev('AndroidBridge.getAppVersion()')) === '5.8.0', '桌面壳版本号 5.8.0 与前端一致');
+assert((await ev('AndroidBridge.getAppVersion()')) === VER, '桌面壳版本号 ' + VER + ' 与前端一致');
 for (const fn of ['getAppVersion', 'checkUpdateAsync', 'aiHttpAsync', 'openUrl', 'copyText', 'saveBackup']) {
   assert((await ev(`typeof AndroidBridge[${JSON.stringify(fn)}]`)) === 'function', '桥方法存在：' + fn);
 }
@@ -49,7 +54,7 @@ assert((await ev(`(()=>{try{localStorage.setItem("__smoke","1");return localStor
 console.log('[桌面壳] 页面切换');
 await ev(`(()=>{const t=document.querySelector('[data-act="tab"][data-tab="settings"]');if(t)t.click();return !!t})()`);
 await sleep(300);
-assert((await ev('document.body.innerText.includes("5.8.0")')), '设置页显示当前版本 5.8.0');
+assert((await ev('document.body.innerText.includes(' + JSON.stringify(VER) + ')')), '设置页显示当前版本 ' + VER);
 await ev(`(()=>{const t=document.querySelector('[data-act="tab"][data-tab="home"]');if(t)t.click();return !!t})()`);
 await sleep(300);
 assert((await ev('!!document.querySelector(".bank-card")')), '可返回首页');

@@ -1,0 +1,151 @@
+name: Desktop packages
+
+# 一套 Electron 桌面壳（platforms/desktop）在三个系统上分别出免安装包：
+#   Windows → ShuaTiTong_v*_win.zip        Linux → ShuaTiTong_v*_linux.tar.gz
+#   macOS   → ShuaTiTong_v*_mac-arm64.zip / ShuaTiTong_v*_mac-x64.zip
+# 每个平台出包前先跑 tests/desktop_smoke.mjs 冒烟，全部通过后才挂到对应 GitHub Release。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'platforms/desktop/**'
+      - 'app/**'
+      - 'release/VERSION'
+      - 'release/RELEASE_NOTES.md'
+      - 'tests/desktop_smoke.mjs'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-publish
+  cancel-in-progress: false
+
+jobs:
+  build-win:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Electron
+        working-directory: platforms/desktop
+        run: npm install --no-audit --no-fund
+      - name: Build frontend and package
+        working-directory: platforms/desktop
+        run: |
+          node build_assets.js
+          python pack.py --target win --arch x64
+      - name: Smoke test
+        run: |
+          "./platforms/desktop/build/win-x64/ShuaTiTong/ShuaTiTong.exe" --remote-debugging-port=9335 &
+          node tests/desktop_smoke.mjs 9335
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-win
+          path: release/ShuaTiTong_v*_win.zip
+          if-no-files-found: error
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Electron
+        working-directory: platforms/desktop
+        run: npm install --no-audit --no-fund
+      - name: Build frontend and package
+        working-directory: platforms/desktop
+        run: |
+          node build_assets.js
+          python3 pack.py --target linux --arch x64
+      - name: Smoke test (xvfb)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2t64 || \
+            sudo apt-get install -y -qq xvfb libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2
+          xvfb-run -a ./platforms/desktop/build/linux-x64/ShuaTiTong/shuatitong --remote-debugging-port=9335 > /tmp/shuatitong.log 2>&1 &
+          APP=$!
+          node tests/desktop_smoke.mjs 9335 || { cat /tmp/shuatitong.log; exit 1; }
+          kill "$APP" 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-linux
+          path: release/ShuaTiTong_v*_linux.tar.gz
+          if-no-files-found: error
+
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Electron (host arch)
+        working-directory: platforms/desktop
+        run: npm install --no-audit --no-fund
+      - name: Build frontend
+        working-directory: platforms/desktop
+        run: node build_assets.js
+      - name: Package mac-arm64 (ad-hoc signed) and smoke test
+        working-directory: platforms/desktop
+        run: python3 pack.py --target mac --arch arm64
+      - name: Smoke test (mac-arm64)
+        run: |
+          ./platforms/desktop/build/mac-arm64/ShuaTiTong.app/Contents/MacOS/ShuaTiTong --remote-debugging-port=9335 > /tmp/st-mac.log 2>&1 &
+          APP=$!
+          node tests/desktop_smoke.mjs 9335 || { cat /tmp/st-mac.log; exit 1; }
+          kill "$APP" 2>/dev/null || true
+      - name: Package mac-x64
+        working-directory: platforms/desktop
+        run: |
+          rm -rf node_modules/electron/dist node_modules/electron/path.txt
+          npm_config_arch=x64 node node_modules/electron/install.js
+          python3 pack.py --target mac --arch x64
+      - name: List packages
+        run: ls -lh release/ShuaTiTong_v*_mac-*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-mac
+          path: release/ShuaTiTong_v*_mac-*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: [build-win, build-linux, build-mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: pkg-*
+          merge-multiple: true
+      - name: Upload packages to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VER="$(tr -d '\r\n' < release/VERSION)"
+          TAG="v${VER}"
+          ls -lh dist
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* \
+              --target "$GITHUB_SHA" \
+              --title "刷题通 ${TAG}" \
+              --notes-file release/RELEASE_NOTES.md \
+              --latest
+          fi
