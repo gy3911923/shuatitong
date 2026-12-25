@@ -1,0 +1,82 @@
+name: Desktop package (macOS)
+
+# macOS 桌面包：ShuaTiTong_v*_mac-arm64.zip 与 ShuaTiTong_v*_mac-x64.zip。
+# 单独成工作流的原因：GitHub 托管 macOS 运行器容量紧张时，排队约 15 分钟会被平台直接取消（零步骤），
+# 独立后可在不改动 Windows/Linux 发布的前提下单独重跑本工作流；也支持手动 workflow_dispatch。
+# 在 macOS 上打包（保留 Electron.app 符号链接、执行位，改 Info.plist 后做 ad-hoc 签名，ditto 归档）。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'platforms/desktop/**'
+      - 'app/**'
+      - 'release/VERSION'
+      - 'release/RELEASE_NOTES.md'
+      - 'tests/desktop_smoke.mjs'
+      - '.github/workflows/desktop-mac.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-mac
+  cancel-in-progress: false
+
+jobs:
+  build-mac:
+    # 若 macos-latest 长时间排队，可切换为 macos-15 或 macos-26 后重跑本工作流
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Electron (host arch = arm64)
+        working-directory: platforms/desktop
+        run: |
+          npm install --no-audit --no-fund
+          node node_modules/electron/install.js
+      - name: Build frontend
+        working-directory: platforms/desktop
+        run: node build_assets.js
+      - name: Package mac-arm64 (ad-hoc signed)
+        working-directory: platforms/desktop
+        run: python3 pack.py --target mac --arch arm64
+      - name: Smoke test (mac-arm64)
+        run: |
+          ./platforms/desktop/build/mac-arm64/ShuaTiTong.app/Contents/MacOS/ShuaTiTong --remote-debugging-port=9335 > /tmp/st-mac.log 2>&1 &
+          APP=$!
+          node tests/desktop_smoke.mjs 9335 || { cat /tmp/st-mac.log; exit 1; }
+          kill "$APP" 2>/dev/null || true
+      - name: Package mac-x64
+        working-directory: platforms/desktop
+        run: |
+          rm -rf node_modules/electron/dist node_modules/electron/path.txt
+          npm_config_arch=x64 node node_modules/electron/install.js
+          python3 pack.py --target mac --arch x64
+      - name: Verify signatures and list packages
+        run: |
+          set -euo pipefail
+          codesign --verify --deep --strict platforms/desktop/build/mac-arm64/ShuaTiTong.app
+          codesign --verify --deep --strict platforms/desktop/build/mac-x64/ShuaTiTong.app
+          ls -lh release/ShuaTiTong_v*_mac-*.zip
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VER="$(tr -d '\r\n' < release/VERSION)"
+          TAG="v${VER}"
+          files=(release/ShuaTiTong_v*_mac-*.zip)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+          else
+            gh release create "$TAG" "${files[@]}" \
+              --target "$GITHUB_SHA" \
+              --title "刷题通 ${TAG}" \
+              --notes-file release/RELEASE_NOTES.md \
+              --latest
+          fi
