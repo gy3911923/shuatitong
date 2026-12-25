@@ -42,10 +42,13 @@ jobs:
           TAG="v${VER}"
           APK="release/刷题通_v${VER%.0}.apk"
           NOTES="release/RELEASE_NOTES.md"
+          ASSET="ShuaTiTong_v${VER}.apk"
+          OUT="$RUNNER_TEMP/$ASSET"
+          cp "$APK" "$OUT"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" --clobber
+            gh release upload "$TAG" "$OUT" --clobber
           else
-            gh release create "$TAG" "$APK" \
+            gh release create "$TAG" "$OUT" \
               --target "$GITHUB_SHA" \
               --title "刷题通 ${TAG}" \
               --notes-file "$NOTES" \
