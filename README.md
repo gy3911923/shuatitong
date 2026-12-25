@@ -76,7 +76,7 @@ python pack.py                         # 按当前系统出包：win→_win.zip�
 
 - `platforms/desktop/` 只有壳代码（`main.js` / `preload.js` / `build_assets.js` / `pack.py` / `icon.png`），业务逻辑全部在 `app/`，升级前端功能不需要改壳。
 - `pack.py --target mac --arch arm64|x64` 需在 macOS 上执行（保留 `Electron.app` 权限、生成 `.icns`、ad-hoc 签名）；交叉架构先在 `npm_config_arch=x64` 下重跑 `install.js` 再打包。
-- 云端自动出包：`.github/workflows/desktop.yml` 在 `app/`、`platforms/desktop/`、`release/VERSION` 变化时，用 Windows / Ubuntu / macOS 三个运行器分别构建、冒烟并上传到同一 GitHub Release。
+- 云端自动出包：`app/`、`platforms/desktop/`、`release/VERSION` 变化时，`.github/workflows/desktop.yml` 用 Windows 与 Ubuntu 运行器构建、冒烟并上传 `_win.zip` / `_linux.tar.gz`；`.github/workflows/desktop-mac.yml` 单独在 macOS 运行器构建 `_mac-arm64.zip` / `_mac-x64.zip`（GitHub 托管 macOS 运行器容量紧张时排队 15 分钟会被平台取消，独立成工作流后可单独重跑，不阻塞 Windows / Linux 发布）。
 - 启动调试：`ShuaTiTong.exe --remote-debugging-port=9335`，随后 `node tests/desktop_smoke.mjs 9335` 跑桌面冒烟（桥、版本、渲染、本地存储、无 JS 异常）。注意本机若设置了 `ELECTRON_RUN_AS_NODE` 环境变量，启动前需先清除，否则 Electron 会以纯 Node 模式运行。
 
 ## 更新发布
@@ -128,7 +128,8 @@ python pack.py                         # 按当前系统出包：win→_win.zip�
 ├── release/                     # 待发布 APK、VERSION、RELEASE_NOTES
 ├── .github/workflows/
 │   ├── release.yml              # release/ 变化时创建 GitHub Release 并上传 APK
-│   └── desktop.yml              # Windows / Linux / macOS 桌面包构建、冒烟并上传 Release
+│   ├── desktop.yml              # Windows / Linux 桌面包构建、冒烟并上传 Release
+│   └── desktop-mac.yml          # macOS 桌面包（arm64 + x64，ad-hoc 签名）构建、冒烟并上传 Release
 ├── docs/
 │   ├── 开发文档.md              # 架构、数据模型、状态机、原生桥、构建、测试、发布
 │   ├── 多平台方案.md            # 跨平台架构调研与 Windows/iOS/鸿蒙移植路线

@@ -12,7 +12,6 @@ on:
       - 'platforms/desktop/**'
       - 'app/**'
       - 'release/VERSION'
-      - 'release/RELEASE_NOTES.md'
       - 'tests/desktop_smoke.mjs'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:

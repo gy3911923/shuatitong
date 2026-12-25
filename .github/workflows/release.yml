@@ -47,6 +47,7 @@ jobs:
           cp "$APK" "$OUT"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$OUT" --clobber
+            gh release edit "$TAG" --notes-file "$NOTES" --title "刷题通 ${TAG}"
           else
             gh release create "$TAG" "$OUT" \
               --target "$GITHUB_SHA" \
