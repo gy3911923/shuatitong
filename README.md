@@ -98,7 +98,7 @@ bash android/pack_apk.sh
 ## 路线图
 
 - **第一梯队（已完成）**：Android APK v5.8，完整刷题、错题、模考、统计、按需 AI、GitHub Releases 应用内更新、开源发布。
-- **第二梯队（进行中）**：Windows 桌面首发（Tauri 2 薄壳 + 同一套前端资产），随后 macOS / Linux（同项目 CI 构建）、iOS（WKWebView 壳）、HarmonyOS（ArkWeb 壳）；各端复用同一前端与统一题库数据，仅重写返回/快捷键、文件选择、备份存储、更新四个原生边界。详见 [`docs/多平台方案.md`](docs/多平台方案.md)。
+- **第二梯队（下一步）**：Windows 桌面首发（薄壳复用同一套前端资产：优先 C# WebView2，或 Tauri 2），随后 macOS / Linux、iOS（WKWebView 壳）、HarmonyOS（ArkWeb 壳）；各端复用同一前端与统一题库数据，仅重写返回/快捷键、文件选择、备份存储、更新四个原生边界。详见 [`docs/多平台方案.md`](docs/多平台方案.md)。
 - **待补数据**：216 道 HTML 快照 / 扫描图题目缺标准答案，需人工补录后进入刷题池。
 - **上架**：按合规清单完成隐私政策、权限说明与测试设备后，再启动国内商店流程。
 
