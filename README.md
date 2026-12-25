@@ -2,11 +2,11 @@
 
 [![Release](https://img.shields.io/github/v/release/gy3911923/shuatitong?label=release)](https://github.com/gy3911923/shuatitong/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-3ddc84.svg)](#安装)
+[![Platform](https://img.shields.io/badge/platform-Android%207.0%2B%20%7C%20Windows%2010%2B-3ddc84.svg)](#安装)
 
-本地优先、零广告、按需 AI 的刷题应用。当前首发 Android APK，题库、作答记录、错题与学习统计全部保存在设备本机，不注册账号、不上传题库、不埋点。仓库开源（MIT），完整源码、构建脚本、测试与发布说明均在仓库内；分发版本不内置任何 API Key。
+本地优先、零广告、按需 AI 的刷题应用。同一套前端代码（`app/`）分别运行在 Android 与 Windows 桌面两个壳里：Android 是手写 WebView 壳，Windows 是 Electron 薄壳，界面、题库、作答记录、错题与学习统计完全一致并全部保存在设备本机，不注册账号、不上传题库、不埋点。仓库开源（MIT），完整源码、构建脚本、测试与发布说明均在仓库内；分发版本不内置任何 API Key。
 
-当前版本：**v5.8.0**（versionCode 13，minSdk 24 / targetSdk 34，仅申请 `INTERNET` 一项普通权限，零敏感权限）
+当前版本：**v5.8.0**（Android versionCode 13，minSdk 24 / targetSdk 34，仅申请 `INTERNET` 一项普通权限，零敏感权限；Windows 桌面版同版本号，免安装压缩包）
 
 ## 核心能力
 
@@ -28,6 +28,13 @@
 2. **首次从 v5.7 或更早版本升级**：旧版内置的更新源地址已失效，无法在应用内检查到新版，需要手动安装一次 v5.8.0（同一签名，直接覆盖、保留学习数据）。安装后即可在「设置 → 版本与更新 → 检查更新」正常收到后续版本推送。
 3. 之后每次新版本发布，在应用内点「检查更新」→「浏览器下载」→ 系统安装器覆盖安装即可，学习数据保留。
 
+### Windows 桌面版（免安装）
+
+1. 打开 [Releases](https://github.com/gy3911923/shuatitong/releases/latest) 下载 `ShuaTiTong_v*_win.zip`（约 140 MB，内含 Electron 运行时，无需另装环境）。
+2. 解压到任意目录，双击 `ShuaTiTong.exe` 即可使用；学习数据与本机浏览器数据一样保存在当前 Windows 用户目录（`%APPDATA%\shuatitong-desktop`），备份导出写入「文档\刷题通」。
+3. 桌面版与 Android 版**共用同一套前端代码**：题库、练习、错题本、统计、导入、按需 AI 完全一致；界面为 450×900 竖版窗口（可拉伸），`Alt + ←` 为页面返回，外部链接交系统默认浏览器打开。
+4. 桌面版更新：设置页「检查更新」读取同一 GitHub Release；检测到更高版本时，桌面资产以 `ShuaTiTong_v*_win.zip` 命名发布，点「浏览器下载」后解压覆盖即可，学习数据位于用户目录不受影响。
+
 **权限清单**：仅 `android.permission.INTERNET`（普通权限，无弹窗），用于 GitHub 更新检查与用户主动发起的 AI 分析；无存储、位置、通讯录、相机、电话、短信等任何敏感权限。
 
 **关于 AI Key**：安装包内**不内置任何默认 API Key、私有接口地址或模型列表**。首次使用请到「设置 → 按需 AI 分析」选择公共预设或自定义接口，填写你自己的 Base URL、Key 与模型名，Key 仅存本机 localStorage。若从旧版本覆盖升级，首次启动会自动把旧版内置的默认预设清空为未配置状态，需重新填写自己的 Key。
@@ -46,6 +53,18 @@ bash android/pack_apk.sh
 ```
 
 可选环境变量：`NODE_BIN`、`PYTHON_BIN`、`KEYSTORE_PATH`、`KEYSTORE_ALIAS`、`UPDATE_REPO`（如 `owner/repo`）。脚本自动读取 `AndroidManifest.xml` 的 `versionName` 生成 `刷题通_v{主.次}.apk`。自己构建时若没有 keystore，需先用 `keytool` 生成并长期备份，否则后续无法覆盖升级。
+
+### Windows 桌面版（Electron）
+
+```bash
+cd platforms/desktop
+npm install --save-dev electron        # 需要 Node.js 22+；国内网络可加 --registry=https://registry.npmmirror.com 并设 ELECTRON_MIRROR
+node build_assets.js                   # 由 app/ 合并生成内嵌前端 www/index.html
+python pack_win.py                     # 产出 release/ShuaTiTong_v{版本}_win.zip
+```
+
+- `platforms/desktop/` 只有壳代码（`main.js` / `preload.js` / `build_assets.js` / `pack_win.py` / `icon.png`），业务逻辑全部在 `app/`，升级前端功能不需要改壳。
+- 启动调试：`ShuaTiTong.exe --remote-debugging-port=9335`，随后 `node tests/desktop_smoke.mjs 9335` 跑桌面冒烟（桥、版本、渲染、本地存储、无 JS 异常）。注意本机若设置了 `ELECTRON_RUN_AS_NODE` 环境变量，启动前需先清除，否则 Electron 会以纯 Node 模式运行。
 
 ## 更新发布
 
@@ -85,7 +104,14 @@ bash android/pack_apk.sh
 │       ├── MainActivity.java    # WebView 宿主、返回分发、原生桥
 │       └── ApkFileProvider.java # 更新包安全共享
 ├── importer/                    # Python 多格式题库导入引擎 + 自检
+├── platforms/desktop/           # Windows 桌面壳（Electron，复用同一套 app/ 前端）
+│   ├── main.js                  # 主进程：窗口、Alt+← 返回、更新检查、AI 网络请求、备份落盘
+│   ├── preload.js               # 预加载：向页面暴露与 Android 同名的 AndroidBridge
+│   ├── build_assets.js          # 把 app/ 合并为单文件 www/index.html（与 Android 同一合并规则）
+│   ├── pack_win.py              # 打包为 Windows 免安装 zip
+│   └── app.ico / icon.png       # 桌面图标
 ├── tests/e2e_test.mjs           # CDP 390×844 手机视口端到端回归（166 项断言）
+├── tests/desktop_smoke.mjs      # 桌面壳冒烟：桥、版本、渲染、本地存储、无 JS 异常
 ├── release/                     # 待发布 APK、VERSION、RELEASE_NOTES
 ├── .github/workflows/release.yml# push 后自动创建 GitHub Release 并上传 APK
 ├── docs/
@@ -98,7 +124,7 @@ bash android/pack_apk.sh
 ## 路线图
 
 - **第一梯队（已完成）**：Android APK v5.8，完整刷题、错题、模考、统计、按需 AI、GitHub Releases 应用内更新、开源发布。
-- **第二梯队（下一步）**：Windows 桌面首发（薄壳复用同一套前端资产：优先 C# WebView2，或 Tauri 2），随后 macOS / Linux、iOS（WKWebView 壳）、HarmonyOS（ArkWeb 壳）；各端复用同一前端与统一题库数据，仅重写返回/快捷键、文件选择、备份存储、更新四个原生边界。详见 [`docs/多平台方案.md`](docs/多平台方案.md)。
+- **第二梯队（进行中）**：Windows 桌面版已完成（Electron 薄壳，v5.8.0 起随 Release 提供 `ShuaTiTong_v*_win.zip`）；macOS / Linux 复用同一桌面工程与前端，待云端构建矩阵验证；iOS（WKWebView 壳）、HarmonyOS（ArkWeb 壳）需各自工具链与签名条件，排在桌面三端之后。各端仅实现返回/快捷键、文件选择、备份存储、更新四条原生边界。详见 [`docs/多平台方案.md`](docs/多平台方案.md)。
 - **待补数据**：216 道 HTML 快照 / 扫描图题目缺标准答案，需人工补录后进入刷题池。
 - **上架**：按合规清单完成隐私政策、权限说明与测试设备后，再启动国内商店流程。
 

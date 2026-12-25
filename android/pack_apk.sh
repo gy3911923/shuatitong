@@ -44,6 +44,7 @@ root='$ROOT/'
 h=open(root+'app/index.html',encoding='utf-8').read()
 css=open(root+'app/mobile.css',encoding='utf-8').read()
 bank=open(root+'app/bank_data.js',encoding='utf-8').read()
+plat=open(root+'app/platform.js',encoding='utf-8').read()
 core=open(root+'app/core.js',encoding='utf-8').read()
 quiz=open(root+'app/quiz.js',encoding='utf-8').read()
 misc=open(root+'app/misc.js',encoding='utf-8').read()

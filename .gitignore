@@ -21,3 +21,9 @@
 keystore.pass
 .env
 local.properties
+
+# 桌面壳（Electron）依赖与构建产物
+node_modules/
+/platforms/desktop/www/
+/release/*.zip
+/release/*.tar.gz

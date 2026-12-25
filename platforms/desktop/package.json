@@ -1,0 +1,16 @@
+{
+  "name": "shuatitong-desktop",
+  "productName": "刷题通",
+  "version": "5.8.0",
+  "description": "刷题通桌面版（Windows / macOS / Linux 共用一套 Electron 薄壳与同一前端 app/）",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "assets": "node build_assets.js",
+    "start": "node build_assets.js && electron .",
+    "probe": "node build_assets.js && electron . --remote-debugging-port=9335"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}
