@@ -40,7 +40,9 @@ jobs:
           python-version: '3.12'
       - name: Install Electron
         working-directory: platforms/desktop
-        run: npm install --no-audit --no-fund
+        run: |
+          npm install --no-audit --no-fund
+          node node_modules/electron/install.js
       - name: Build frontend and package
         working-directory: platforms/desktop
         run: |
@@ -65,7 +67,9 @@ jobs:
           node-version: '22'
       - name: Install Electron
         working-directory: platforms/desktop
-        run: npm install --no-audit --no-fund
+        run: |
+          npm install --no-audit --no-fund
+          node node_modules/electron/install.js
       - name: Build frontend and package
         working-directory: platforms/desktop
         run: |
@@ -95,7 +99,9 @@ jobs:
           node-version: '22'
       - name: Install Electron (host arch)
         working-directory: platforms/desktop
-        run: npm install --no-audit --no-fund
+        run: |
+          npm install --no-audit --no-fund
+          node node_modules/electron/install.js
       - name: Build frontend
         working-directory: platforms/desktop
         run: node build_assets.js
