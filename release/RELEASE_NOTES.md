@@ -2,13 +2,15 @@
 
 首个接入 GitHub Releases 应用内更新的正式版，也是首个完整开源的版本。
 
-> 安装包：`ShuaTiTong_v5.8.0.apk`（versionCode 13，仅 `INTERNET` 权限；与 v5.7 及以前版本同签名，可覆盖安装并保留学习数据）。
+> 安装包：`ShuaTiTong_v5.8.0.apk`（Android，versionCode 13，仅 `INTERNET` 权限；与 v5.7 及以前版本同签名，可覆盖安装并保留学习数据）。
+> 桌面版：`ShuaTiTong_v5.8.0_win.zip`（Windows 10/11 免安装，约 140 MB，解压后双击 `ShuaTiTong.exe`；与 Android 共用同一套前端代码）。
 
 ### 本版变化
 
+- **新增 Windows 桌面版（Electron 薄壳）**：与 Android 共用同一套 `app/` 前端，界面、题库、练习、错题本、统计、导入、按需 AI 完全一致；`Alt + ←` 返回，备份导出到「文档\刷题通」，AI 请求经主进程发出。
 - 更新源改为 `gy3911923/shuatitong`；设置页「检查更新」可发现新版，确认后由系统浏览器下载 APK 并覆盖安装（无需安装未知应用权限）。
 - 修复旧版内置更新源地址失效导致无法在线自检的问题。
-- 开源仓库：前端源码、Android 原生壳、导入引擎、测试与文档全部公开（MIT）。
+- 开源仓库：前端源码、Android 原生壳、桌面壳、导入引擎、测试与文档全部公开（MIT）。
 - 仓库与安装包不内置任何 API Key、私有接口地址或模型列表；AI 配置由用户自行填写并仅存本机。
 - 构建脚本改为环境变量配置，移除个人路径与 keystore 密码；新增 GitHub Actions 自动发布与开源合规文件。
 
