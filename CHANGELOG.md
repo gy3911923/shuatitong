@@ -7,8 +7,9 @@
 - **CI 自动发布**：`.github/workflows/release.yml` 在 `release/` 变化时用 `gh release create` 创建 `v{versionName}` Release 并上传 APK；Release 正文即客户端更新说明。
 - **构建链可移植**：`android/pack_apk.sh` 去掉硬编码个人路径与 keystore 密码，改为环境变量（`ANDROID_BUILD_HOME`、`KEYSTORE_PASS` 等），自动从 Manifest 读取版本并命名产物；`build-android.bat` 更新为调用该脚本。
 - **升级提示**：v5.7 及更早版本因更新源地址失效无法在线自检，需手动安装一次 v5.8.0（同签名覆盖、数据保留）；之后即可在应用内检查更新。
-- **多平台调研与 Windows 桌面版落地**：完成 Tauri 2 / Capacitor / Flutter / Electron / 原生薄壳方案对比（`docs/多平台方案.md`）；先试 C# WinForms + WebView2 因导航 `ConnectionAborted` 放弃，改用 Electron 45 薄壳（`platforms/desktop/`：`main.js`、`preload.js`、`build_assets.js`、`pack_win.py`），与 Android 共用同一套 `app/` 前端与同名 `AndroidBridge` 桥；新增 `app/platform.js` 桥适配（各端构建时内联，浏览器预览自动降级）。Windows 免安装包 `ShuaTiTong_v5.8.0_win.zip`（约 140MB，解压双击 `ShuaTiTong.exe`），桌面冒烟 `tests/desktop_smoke.mjs` 17 项全过。
+- **多平台调研与 Windows 桌面版落地**：完成 Tauri 2 / Capacitor / Flutter / Electron / 原生薄壳方案对比（`docs/多平台方案.md`）；先试 C# WinForms + WebView2 因导航 `ConnectionAborted` 放弃，改用 Electron 45 薄壳（`platforms/desktop/`：`main.js`、`preload.js`、`build_assets.js`、跨平台 `pack.py`），与 Android 共用同一套 `app/` 前端与同名 `AndroidBridge` 桥；新增 `app/platform.js` 桥适配（各端构建时内联，浏览器预览自动降级）。Windows 免安装包 `ShuaTiTong_v5.8.0_win.zip`（约 140MB，解压双击 `ShuaTiTong.exe`），桌面冒烟 `tests/desktop_smoke.mjs` 17 项全过。
 - **桌面壳桥能力**：版本号、`Alt+←` 返回、剪贴板、备份导出到 `文档\刷题通`、GitHub Releases 更新检查（识别 `*_win.zip` 桌面资产）、AI 请求经主进程 `net.fetch` 绕开 CORS、外部链接交系统浏览器、单实例运行；Android 端 `pack_apk.sh` 同步内联 `app/platform.js`，前端行为不变。
+- **桌面三端统一出包**：`platforms/desktop/pack.py` 一个脚本产出 `ShuaTiTong_v*_win.zip`、`ShuaTiTong_v*_linux.tar.gz`、`ShuaTiTong_v*_mac-arm64.zip`、`ShuaTiTong_v*_mac-x64.zip`；`.github/workflows/desktop.yml` 在 Windows / Ubuntu / macOS 三个真实运行器上分别构建、跑 `tests/desktop_smoke.mjs` 冒烟后自动挂到同一 Release（与 `release.yml` 共用并发组 `release-publish`）。macOS 包改 `Info.plist`、改名可执行文件并做 ad-hoc 签名；Linux 包提供带 `--no-sandbox` 的启动脚本；主进程更新资产改为按平台挑选（`_win` / `_linux` / `_mac-arm64` / `_mac-x64`），macOS 保留应用/编辑/窗口菜单（`Cmd+C/V` 可用）并以 `Cmd+←` / `Cmd+[` 返回。
 - 回归：E2E 166 项断言全过（`tests/e2e_test.mjs`），APK 密钥/私有串扫描为空，v2/v3 签名通过。
 
 ## v5.7.0（2026-12-25）
