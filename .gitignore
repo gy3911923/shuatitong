@@ -1,0 +1,23 @@
+# 构建产物与本地工具链
+/*.apk
+/*.apk删除
+/*.idsig
+/*.apk.idsig删除
+/刷题通_离线版.html
+/android/assets/index.html
+/node_modules/
+/.toolchain/
+*.log
+*.tmp
+
+# 本地数据、抓取快照、测试缓存（data 目录不随源码发布）
+/data/*
+!.gitkeep
+
+# 密钥与签名（绝不入库）
+*.keystore
+*.jks
+*.p12
+keystore.pass
+.env
+local.properties

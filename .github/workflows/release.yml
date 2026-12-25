@@ -1,0 +1,53 @@
+name: Release APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'release/VERSION'
+      - 'release/RELEASE_NOTES.md'
+      - 'release/刷题通_v*.apk'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-apk
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f release/VERSION
+          VER="$(tr -d '\r\n' < release/VERSION)"
+          APK="release/刷题通_v${VER%.0}.apk"
+          test -f "$APK" || { echo "缺少发布包：$APK" >&2; exit 1; }
+          echo "待发布版本：v${VER}，安装包：$APK"
+
+      - name: Create or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VER="$(tr -d '\r\n' < release/VERSION)"
+          TAG="v${VER}"
+          APK="release/刷题通_v${VER%.0}.apk"
+          NOTES="release/RELEASE_NOTES.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --target "$GITHUB_SHA" \
+              --title "刷题通 ${TAG}" \
+              --notes-file "$NOTES" \
+              --latest
+          fi

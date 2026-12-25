@@ -1,0 +1,10 @@
+{
+  "name": "刷题通 · 本地离线刷题",
+  "short_name": "刷题通",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f2f5f9",
+  "theme_color": "#0b5cad",
+  "description": "本地优先、零广告、按需 AI 分析的多格式刷题软件",
+  "icons": []
+}
